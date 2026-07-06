@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: financehub-postgres
+    environment:
+      POSTGRES_DB: financehub
+      POSTGRES_USER: financehub
+      POSTGRES_PASSWORD: financehub
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financehub -d financehub"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: financehub-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/financehub
+      DB_USERNAME: financehub
+      DB_PASSWORD: financehub
+      JWT_SECRET: ChangeThisSecretBeforeProductionWithAtLeastThirtyTwoChars
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres-data:
